@@ -18,7 +18,6 @@ const AdminDashboard: React.FC = () => {
 
   // Add Product Modal State
   const [isAddProductModalOpen, setIsAddProductModalOpen] = useState(false);
-  // NOTE: Price and Stock are strings here to allow empty input without NaN issues during typing
   const [newProduct, setNewProduct] = useState({
     name: '',
     description: '',
@@ -78,7 +77,7 @@ const AdminDashboard: React.FC = () => {
   };
 
   const handleSeedData = async () => {
-    if (confirm("This will insert dummy data into your Firebase database, including products with variants. Continue?")) {
+    if (confirm("This will insert dummy data into your Firebase database. Continue?")) {
       setIsSeeding(true);
       try {
         await MockApi.seedDatabase();
@@ -94,7 +93,6 @@ const AdminDashboard: React.FC = () => {
   };
 
   // --- Product Form Handlers ---
-
   const handleAddVariant = () => {
     setNewProduct({
       ...newProduct,
@@ -118,8 +116,6 @@ const AdminDashboard: React.FC = () => {
   const handleAddProductSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     try {
-      // Validate and Transform data
-      // Explicitly convert strings to numbers, defaulting to 0 to prevent NaN which crashes Firestore
       const finalPrice = parseFloat(newProduct.price) || 0;
       const finalStock = parseInt(newProduct.stockQty) || 0;
 
@@ -131,7 +127,7 @@ const AdminDashboard: React.FC = () => {
         category: newProduct.category,
         image: newProduct.image,
         variants: newProduct.variants
-          .filter(v => v.name.trim() !== '') // Remove empty variants
+          .filter(v => v.name.trim() !== '') 
           .map(v => ({
             name: v.name,
             options: v.options.split(',').map(o => o.trim()).filter(o => o !== '')
@@ -140,15 +136,9 @@ const AdminDashboard: React.FC = () => {
 
       await MockApi.addProduct(productToSave);
       
-      // Reset form
       setNewProduct({
-        name: '',
-        description: '',
-        price: '',
-        stockQty: '',
-        category: 'Hair Care',
-        image: 'https://picsum.photos/300/300',
-        variants: []
+        name: '', description: '', price: '', stockQty: '',
+        category: 'Hair Care', image: 'https://picsum.photos/300/300', variants: []
       });
       setIsAddProductModalOpen(false);
       setRefresh(prev => prev + 1);
@@ -159,11 +149,9 @@ const AdminDashboard: React.FC = () => {
     }
   };
 
-  // ---------------- LOGIN SCREEN ----------------
   if (!isAuthenticated) {
     return (
       <div className="flex items-center justify-center min-h-[calc(100vh-5rem)] bg-stone-100 relative overflow-hidden">
-         {/* Decorative Background Elements */}
          <div className="absolute top-0 left-0 w-64 h-64 bg-amber-500/10 rounded-full blur-3xl -translate-x-1/2 -translate-y-1/2"></div>
          <div className="absolute bottom-0 right-0 w-96 h-96 bg-stone-900/10 rounded-full blur-3xl translate-x-1/3 translate-y-1/3"></div>
 
@@ -217,11 +205,9 @@ const AdminDashboard: React.FC = () => {
     <div className="max-w-7xl mx-auto py-8 px-4 sm:px-6">
       <div className="flex flex-col md:flex-row gap-6 items-start">
         
-        {/* SIDEBAR - Dark Stone Pillar Theme */}
+        {/* SIDEBAR */}
         <aside className="w-full md:w-72 bg-stone-900 rounded-3xl p-6 shadow-2xl h-fit border border-stone-700 relative overflow-hidden sticky top-24 shrink-0">
-           {/* Texture overlay */}
            <div className="absolute inset-0 opacity-10 bg-[url('https://www.transparenttextures.com/patterns/cubes.png')]"></div>
-           
            <div className="relative z-10">
               <div className="mb-8 px-2 flex items-center justify-between">
                 <div>
@@ -254,9 +240,8 @@ const AdminDashboard: React.FC = () => {
            </div>
         </aside>
 
-        {/* MAIN CONTENT - Parchment/Paper Theme */}
+        {/* MAIN CONTENT */}
         <main className="flex-1 bg-[#fdfbf7] rounded-3xl shadow-xl border border-stone-200 min-h-[600px] p-8 relative overflow-hidden w-full">
-           {/* Decorative corner accent */}
            <div className="absolute top-0 right-0 w-32 h-32 bg-gradient-to-bl from-amber-100/40 to-transparent rounded-bl-[4rem] pointer-events-none"></div>
           
           {activeTab === 'bookings' && (
@@ -306,7 +291,7 @@ const AdminDashboard: React.FC = () => {
                           {booking.status !== 'cancelled' && (
                              <button 
                                onClick={async () => {
-                                 await MockApi.updateBookingStatus(booking.id, 'cancelled');
+                                 await MockApi.updateBooking(booking.id, { status: 'cancelled' });
                                  setRefresh(r => r + 1);
                                }}
                                className="text-red-600 hover:text-white hover:bg-red-600 border border-red-200 px-3 py-1 rounded-lg text-xs font-bold transition-all"
@@ -414,7 +399,8 @@ const AdminDashboard: React.FC = () => {
                               }`}
                               value={product.stockQty}
                               onChange={async (e) => {
-                                await MockApi.updateProductStock(product.id, parseInt(e.target.value));
+                                const newQty = parseInt(e.target.value) || 0;
+                                await MockApi.updateProduct(product.id, { stockQty: newQty });
                                 setRefresh(r => r + 1);
                               }}
                             />
@@ -458,7 +444,7 @@ const AdminDashboard: React.FC = () => {
                          <select 
                           value={order.status}
                           onChange={async (e) => {
-                            await MockApi.updateOrderStatus(order.id, e.target.value as any);
+                            await MockApi.updateOrder(order.id, { status: e.target.value as any });
                             setRefresh(r => r + 1);
                           }}
                           className={`appearance-none pl-4 pr-10 py-2 rounded-lg font-bold text-sm border-2 cursor-pointer focus:outline-none focus:ring-2 focus:ring-amber-500/20 ${
@@ -490,7 +476,6 @@ const AdminDashboard: React.FC = () => {
                                <div className="w-1 h-1 bg-amber-400 rounded-full"></div>
                                <div className="flex flex-col">
                                  <span className="text-stone-700 text-sm font-medium">{item.name} <span className="text-stone-400">x{item.quantity}</span></span>
-                                 {/* Display selected variants in Order items if present */}
                                  {item.selectedVariants && (
                                    <div className="flex gap-1 mt-1">
                                      {Object.entries(item.selectedVariants).map(([key, val]) => (
@@ -513,164 +498,35 @@ const AdminDashboard: React.FC = () => {
                </div>
             </div>
           )}
-
         </main>
       </div>
-
-      {/* --- ADD PRODUCT MODAL --- */}
+      {/* ADD PRODUCT MODAL */}
       {isAddProductModalOpen && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4">
           <div className="absolute inset-0 bg-stone-900/70 backdrop-blur-sm" onClick={() => setIsAddProductModalOpen(false)}></div>
           <div className="bg-white rounded-2xl w-full max-w-2xl relative z-10 p-8 shadow-2xl max-h-[90vh] overflow-y-auto">
-             <button 
-              onClick={() => setIsAddProductModalOpen(false)}
-              type="button"
-              className="absolute top-4 right-4 p-2 text-stone-400 hover:text-stone-800 bg-stone-100 rounded-full transition-colors"
-            >
-              <X className="w-5 h-5" />
-            </button>
-            
-            <h2 className="text-2xl font-bold text-stone-900 mb-6 flex items-center">
-              <Package className="w-6 h-6 mr-3 text-amber-600" /> Add New Product
-            </h2>
-
+             <button onClick={() => setIsAddProductModalOpen(false)} type="button" className="absolute top-4 right-4 p-2 text-stone-400 hover:text-stone-800 bg-stone-100 rounded-full transition-colors"><X className="w-5 h-5" /></button>
+            <h2 className="text-2xl font-bold text-stone-900 mb-6 flex items-center"><Package className="w-6 h-6 mr-3 text-amber-600" /> Add New Product</h2>
             <form onSubmit={handleAddProductSubmit} className="space-y-6">
               <div className="grid md:grid-cols-2 gap-6">
-                <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2">Product Name</label>
-                  <input 
-                    type="text" 
-                    required
-                    className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none"
-                    value={newProduct.name}
-                    onChange={e => setNewProduct({...newProduct, name: e.target.value})}
-                  />
-                </div>
-                <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2">Category</label>
-                  <input 
-                    type="text" 
-                    required
-                    className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none"
-                    value={newProduct.category}
-                    onChange={e => setNewProduct({...newProduct, category: e.target.value})}
-                  />
-                </div>
+                <div><label className="block text-sm font-bold text-stone-700 mb-2">Product Name</label><input type="text" required className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none" value={newProduct.name} onChange={e => setNewProduct({...newProduct, name: e.target.value})} /></div>
+                <div><label className="block text-sm font-bold text-stone-700 mb-2">Category</label><input type="text" required className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none" value={newProduct.category} onChange={e => setNewProduct({...newProduct, category: e.target.value})} /></div>
               </div>
-
-              <div>
-                <label className="block text-sm font-bold text-stone-700 mb-2">Description</label>
-                <textarea 
-                  required
-                  rows={3}
-                  className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none"
-                  value={newProduct.description}
-                  onChange={e => setNewProduct({...newProduct, description: e.target.value})}
-                />
-              </div>
-
+              <div><label className="block text-sm font-bold text-stone-700 mb-2">Description</label><textarea required rows={3} className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none" value={newProduct.description} onChange={e => setNewProduct({...newProduct, description: e.target.value})} /></div>
               <div className="grid md:grid-cols-3 gap-6">
-                 <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2">Price ($)</label>
-                  <input 
-                    type="number" 
-                    required
-                    min="0"
-                    step="0.01"
-                    className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none"
-                    value={newProduct.price}
-                    onChange={e => setNewProduct({...newProduct, price: e.target.value})}
-                  />
-                </div>
-                 <div>
-                  <label className="block text-sm font-bold text-stone-700 mb-2">Stock Quantity</label>
-                  <input 
-                    type="number" 
-                    required
-                    min="0"
-                    className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none"
-                    value={newProduct.stockQty}
-                    onChange={e => setNewProduct({...newProduct, stockQty: e.target.value})}
-                  />
-                </div>
-                <div>
-                   <label className="block text-sm font-bold text-stone-700 mb-2">Image URL</label>
-                  <input 
-                    type="text" 
-                    required
-                    className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none"
-                    value={newProduct.image}
-                    onChange={e => setNewProduct({...newProduct, image: e.target.value})}
-                  />
-                </div>
+                 <div><label className="block text-sm font-bold text-stone-700 mb-2">Price ($)</label><input type="number" required min="0" step="0.01" className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none" value={newProduct.price} onChange={e => setNewProduct({...newProduct, price: e.target.value})} /></div>
+                 <div><label className="block text-sm font-bold text-stone-700 mb-2">Stock Quantity</label><input type="number" required min="0" className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none" value={newProduct.stockQty} onChange={e => setNewProduct({...newProduct, stockQty: e.target.value})} /></div>
+                <div><label className="block text-sm font-bold text-stone-700 mb-2">Image URL</label><input type="text" required className="w-full p-3 border border-stone-300 rounded-xl focus:ring-2 focus:ring-amber-500 outline-none" value={newProduct.image} onChange={e => setNewProduct({...newProduct, image: e.target.value})} /></div>
               </div>
-
-              {/* Variants Section */}
               <div className="bg-stone-50 p-5 rounded-xl border border-stone-200">
-                <div className="flex justify-between items-center mb-4">
-                   <label className="block text-sm font-bold text-stone-700">Product Variants (Optional)</label>
-                   <button 
-                    type="button" 
-                    onClick={handleAddVariant}
-                    className="text-xs font-bold text-amber-600 bg-amber-100 px-3 py-1 rounded-full hover:bg-amber-200 transition-colors"
-                   >
-                     + Add Variant Group
-                   </button>
-                </div>
-                
-                {newProduct.variants.length === 0 && (
-                  <p className="text-xs text-stone-400 text-center py-2">No variants added (e.g. Size, Color)</p>
-                )}
-
-                <div className="space-y-3">
-                  {newProduct.variants.map((variant, index) => (
-                    <div key={index} className="flex gap-3 items-start">
-                      <div className="flex-1">
-                        <input 
-                          type="text" 
-                          placeholder="Name (e.g. Size)"
-                          className="w-full p-2 text-sm border border-stone-300 rounded-lg outline-none focus:border-amber-500"
-                          value={variant.name}
-                          onChange={e => handleVariantChange(index, 'name', e.target.value)}
-                        />
-                      </div>
-                      <div className="flex-[2]">
-                        <input 
-                          type="text" 
-                          placeholder="Options (comma separated, e.g. S, M, L)"
-                          className="w-full p-2 text-sm border border-stone-300 rounded-lg outline-none focus:border-amber-500"
-                          value={variant.options}
-                          onChange={e => handleVariantChange(index, 'options', e.target.value)}
-                        />
-                      </div>
-                      <button 
-                        type="button" 
-                        onClick={() => handleRemoveVariant(index)}
-                        className="p-2 text-stone-400 hover:text-red-500 transition-colors"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  ))}
-                </div>
+                <div className="flex justify-between items-center mb-4"><label className="block text-sm font-bold text-stone-700">Product Variants (Optional)</label><button type="button" onClick={handleAddVariant} className="text-xs font-bold text-amber-600 bg-amber-100 px-3 py-1 rounded-full hover:bg-amber-200 transition-colors">+ Add Variant Group</button></div>
+                {newProduct.variants.length === 0 && <p className="text-xs text-stone-400 text-center py-2">No variants added (e.g. Size, Color)</p>}
+                <div className="space-y-3">{newProduct.variants.map((variant, index) => (<div key={index} className="flex gap-3 items-start"><div className="flex-1"><input type="text" placeholder="Name (e.g. Size)" className="w-full p-2 text-sm border border-stone-300 rounded-lg outline-none focus:border-amber-500" value={variant.name} onChange={e => handleVariantChange(index, 'name', e.target.value)} /></div><div className="flex-[2]"><input type="text" placeholder="Options (comma separated)" className="w-full p-2 text-sm border border-stone-300 rounded-lg outline-none focus:border-amber-500" value={variant.options} onChange={e => handleVariantChange(index, 'options', e.target.value)} /></div><button type="button" onClick={() => handleRemoveVariant(index)} className="p-2 text-stone-400 hover:text-red-500 transition-colors"><Trash2 className="w-4 h-4" /></button></div>))}</div>
               </div>
-
               <div className="pt-4 border-t border-stone-100 flex justify-end gap-3">
-                <button 
-                  type="button" 
-                  onClick={() => setIsAddProductModalOpen(false)}
-                  className="px-6 py-3 font-bold text-stone-500 hover:bg-stone-100 rounded-xl transition-colors"
-                >
-                  Cancel
-                </button>
-                <button 
-                  type="submit" 
-                  className="px-8 py-3 bg-stone-900 text-amber-500 font-bold rounded-xl hover:bg-stone-800 shadow-lg flex items-center"
-                >
-                  <Save className="w-4 h-4 mr-2" /> Save Product
-                </button>
+                <button type="button" onClick={() => setIsAddProductModalOpen(false)} className="px-6 py-3 font-bold text-stone-500 hover:bg-stone-100 rounded-xl transition-colors">Cancel</button>
+                <button type="submit" className="px-8 py-3 bg-stone-900 text-amber-500 font-bold rounded-xl hover:bg-stone-800 shadow-lg flex items-center"><Save className="w-4 h-4 mr-2" /> Save Product</button>
               </div>
-
             </form>
           </div>
         </div>
@@ -678,5 +534,4 @@ const AdminDashboard: React.FC = () => {
     </div>
   );
 };
-
 export default AdminDashboard;
